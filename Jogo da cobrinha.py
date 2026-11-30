@@ -193,13 +193,14 @@ def menu():
     while True:
         tela.fill(PRETO)
 
-        escrever("JOGO DA COBRINHA", VERDE, 45, 120, 50)
+        escrever("JOGO DA COBRINHA", VERDE, 45, 60, 50)
         escrever("1 - Jogar", BRANCO, 26, 150, 125)
         escrever("2 - Pontuações", BRANCO, 26, 150, 165)
-        escrever("3 - Testar IA", BRANCO, 26, 150, 205)
+        escrever("3 - Treinamento IA", BRANCO, 26, 150, 205)
         escrever("4 - Treinamento acelerado", BRANCO, 24, 150, 245)
-        escrever("5 - Assistente Virtual", AZUL, 24, 150, 285)
-        escrever("6 - Sair", BRANCO, 26, 150, 325)
+        escrever("5 - Testar IA", BRANCO, 26, 150, 285)
+        escrever("6 - Assistente Virtual", BRANCO, 24, 150, 325)
+        escrever("7 - Sair", BRANCO, 26, 150, 365)
 
         pygame.display.update()
 
@@ -218,15 +219,18 @@ def menu():
                     tela_pontuacoes()
 
                 elif evento.key == pygame.K_3:
-                    jogo(modo_ia=True)
+                    jogo(modo_ia=True, treinamento=True)
 
                 elif evento.key == pygame.K_4:
                     jogo(modo_ia=True, treinamento_rapido=True)
 
                 elif evento.key == pygame.K_5:
-                    tela_chatbot()
+                    jogo(modo_ia=True, treinamento=False)
 
                 elif evento.key == pygame.K_6:
+                    tela_chatbot()
+
+                elif evento.key == pygame.K_7:
                     pygame.quit()
                     quit()
 
@@ -417,23 +421,23 @@ class AgenteQLearning:
         return self.q_tabela[estado]
 
     # Escolhe uma ação usando exploração ou conhecimento.
-    def escolher_acao(self, estado):
+    def escolher_acao(self, estado, explorar=True):
 
-        valores = self.obter_valores(estado)
+        # Durante o treinamento, obtém os valores da tabela Q.
+        if explorar:
+            valores = self.obter_valores(estado)
 
-        # Exploração: experimenta uma ação aleatória.
-        if random.random() < self.epsilon:
-            return random.randrange(3)
+            # Exploração: experimenta uma ação aleatória.
+            if random.random() < self.epsilon:
+                return random.randrange(3)
+
+        else:
+            # Durante o teste, consulta a tabela sem modificá-la.
+            valores = self.q_tabela.get(estado, [0.0, 0.0, 0.0])
 
         # Aproveitamento: escolhe a ação com maior valor.
-        maior_valor = max(valores)
+        return valores.index(max(valores))
 
-        melhores_acoes = [
-            i for i, valor in enumerate(valores)
-            if valor == maior_valor
-        ]
-
-        return random.choice(melhores_acoes)
 
     # Atualiza o conhecimento com base na recompensa.
     def aprender(self, estado, acao, recompensa, proximo_estado, terminou):
@@ -476,6 +480,10 @@ estatisticas_ia = {
     "pontuacoes": []
 }
 
+estatisticas_teste = {
+    "episodios": 0,
+    "pontuacoes": []
+}
 
 def registrar_resultado_ia(pontuacao, treinamento_rapido=False):
     estatisticas_ia["episodios"] += 1
@@ -532,12 +540,29 @@ def registrar_resultado_ia(pontuacao, treinamento_rapido=False):
 
         pygame.display.update()
 
+def registrar_resultado_teste(pontuacao):
+
+    estatisticas_teste["episodios"] += 1
+    estatisticas_teste["pontuacoes"].append(pontuacao)
+
+    # Calcula a média das últimas 20 partidas de teste.
+    ultimas = estatisticas_teste["pontuacoes"][-20:]
+    media = sum(ultimas) / len(ultimas)
+
+    print("\n--- DESEMPENHO DA IA - TESTE ---")
+    print(f"Partidas testadas: {estatisticas_teste['episodios']}")
+    print(f"Pontuação: {pontuacao}")
+    print(f"Média das últimas {len(ultimas)} partidas: {media:.2f}")
+    print(f"Estados conhecidos: {len(agente.q_tabela)}")
+    print(f"Epsilon: {agente.epsilon:.3f}")
+
 # JOGO
-def jogo(modo_ia=False, treinamento_rapido=False):
+def jogo(modo_ia=False, treinamento_rapido=False, treinamento=False):
 
     # O treinamento acelerado sempre utiliza a IA.
     if treinamento_rapido:
         modo_ia = True
+        treinamento = True
 
     fim_jogo = False
     game_over = False
@@ -602,10 +627,18 @@ def jogo(modo_ia=False, treinamento_rapido=False):
 
                 tela.fill(PRETO)
 
-                escrever("TESTE DA INTELIGENCIA ARTIFICIAL", VERDE, 30, 45, 40)
+                if treinamento:
+                    escrever("TREINAMENTO DA INTELIGENCIA ARTIFICIAL", VERDE, 26, 45, 40)
+                else:
+                    escrever("TESTE DA INTELIGENCIA ARTIFICIAL", VERDE, 30, 45, 40)
+
+                if treinamento:
+                    estatisticas = estatisticas_ia
+                else:
+                    estatisticas = estatisticas_teste
 
                 escrever(
-                    f"Episodios: {estatisticas_ia['episodios']}",
+                    f"Episodios: {estatisticas['episodios']}",
                     BRANCO, 25, 100, 110
                 )
 
@@ -614,7 +647,7 @@ def jogo(modo_ia=False, treinamento_rapido=False):
                     BRANCO, 25, 100, 150
                 )
 
-                ultimas = estatisticas_ia["pontuacoes"][-20:]
+                ultimas = estatisticas["pontuacoes"][-20:]
                 media = sum(ultimas) / len(ultimas) if ultimas else 0
 
                 escrever(
@@ -627,15 +660,27 @@ def jogo(modo_ia=False, treinamento_rapido=False):
                     BRANCO, 22, 100, 230
                 )
 
-                escrever(
-                    f"Epsilon: {agente.epsilon:.3f}",
-                    BRANCO, 22, 100, 270
-                )
+                if treinamento:
+                    escrever(
+                        f"Epsilon: {agente.epsilon:.3f}",
+                        BRANCO, 22, 100, 270
+                    )
+                else:
+                    escrever(
+                        f"Epsilon: {agente.epsilon:.3f} (Exploracao desativada)",
+                        BRANCO, 18, 100, 270
+                    )
 
-                escrever(
-                    "A - Iniciar treinamento automatico",
-                    VERDE, 22, 65, 320
-                )
+                if treinamento:
+                    escrever(
+                        "A - Iniciar treinamento automatico",
+                        VERDE, 22, 65, 320
+                    )
+                else:
+                    escrever(
+                        "R - Realizar novo teste",
+                        VERDE, 22, 65, 320
+                    )
 
                 escrever(
                     "ESC - Voltar ao menu principal",
@@ -643,7 +688,6 @@ def jogo(modo_ia=False, treinamento_rapido=False):
                 )
 
                 pygame.display.update()
-
                 clock.tick(30)
 
                 for evento in pygame.event.get():
@@ -654,13 +698,16 @@ def jogo(modo_ia=False, treinamento_rapido=False):
 
                     if evento.type == pygame.KEYDOWN:
 
-                        if evento.key == pygame.K_a:
+                        if evento.key == pygame.K_ESCAPE:
+                            return
+
+                        # Continua o treinamento automático.
+                        elif treinamento and evento.key == pygame.K_a:
 
                             treinamento_automatico = True
 
                             x = LARGURA / 2
                             y = ALTURA / 2
-
                             direcao = DIREITA
 
                             cobra_lista = [[x, y]]
@@ -671,8 +718,20 @@ def jogo(modo_ia=False, treinamento_rapido=False):
                             game_over = False
                             break
 
-                        elif evento.key == pygame.K_ESCAPE:
-                            return
+                        # Inicia uma nova avaliação da IA.
+                        elif not treinamento and evento.key == pygame.K_r:
+
+                            x = LARGURA / 2
+                            y = ALTURA / 2
+                            direcao = DIREITA
+
+                            cobra_lista = [[x, y]]
+                            comprimento = 1
+
+                            comida_x, comida_y = gerar_comida(cobra_lista)
+
+                            game_over = False
+                            break
 
                 continue
 
@@ -758,7 +817,7 @@ def jogo(modo_ia=False, treinamento_rapido=False):
                 x, y, direcao, cobra_lista, comida_x, comida_y
             )
 
-            acao = agente.escolher_acao(estado)
+            acao = agente.escolher_acao(estado, explorar=treinamento)
 
             direcao = aplicar_acao(direcao, acao)
         
@@ -771,12 +830,17 @@ def jogo(modo_ia=False, treinamento_rapido=False):
             pontuacoes.append(comprimento - 1)
 
             if modo_ia:
-                agente.aprender(
-                    estado, acao, -10, None, True
-                )
 
-                agente.encerrar_episodio()
-                registrar_resultado_ia(comprimento - 1, treinamento_rapido)
+                if treinamento:
+                    agente.aprender(
+                        estado, acao, -10, None, True
+                    )
+
+                    agente.encerrar_episodio()
+                    registrar_resultado_ia(comprimento - 1, treinamento_rapido)
+
+            else:
+                registrar_resultado_teste(comprimento - 1)
 
             game_over = True
             continue
@@ -798,12 +862,18 @@ def jogo(modo_ia=False, treinamento_rapido=False):
             pontuacoes.append(comprimento - 1)
 
             if modo_ia:
-                agente.aprender(
-                    estado, acao, -10, None, True
-                )
 
-                agente.encerrar_episodio()
-                registrar_resultado_ia(comprimento - 1, treinamento_rapido)
+                if treinamento:
+                    agente.aprender(
+                        estado, acao, -10, None, True
+                    )
+
+                    agente.encerrar_episodio()
+                    registrar_resultado_ia(comprimento - 1, treinamento_rapido)
+
+            
+            else:
+                registrar_resultado_teste(comprimento - 1)
 
             game_over = True
             continue
@@ -821,7 +891,7 @@ def jogo(modo_ia=False, treinamento_rapido=False):
             recompensa = -0.1
 
         # A IA aprende com o resultado do movimento.
-        if modo_ia:
+        if modo_ia and treinamento:
 
             proximo_estado = obter_estado(
                 x, y, direcao, cobra_lista, comida_x, comida_y

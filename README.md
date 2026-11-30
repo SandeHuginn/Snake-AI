@@ -2,7 +2,9 @@
 
 Projeto de evolução do clássico jogo da cobrinha, desenvolvido em Python com Pygame.
 
-A proposta é transformar o jogo tradicional em um ambiente no qual uma Inteligência Artificial possa aprender a jogar por meio de **Aprendizado por Reforço (Reinforcement Learning)**, utilizando o algoritmo **Q-Learning**. O projeto também conta com um assistente virtual integrado ao jogo, capaz de responder dúvidas sobre seu funcionamento e sobre os conceitos de Inteligência Artificial utilizados.
+A proposta é transformar o jogo tradicional em um ambiente no qual uma Inteligência Artificial possa aprender a jogar por meio de **Aprendizado por Reforço (Reinforcement Learning)**, utilizando o algoritmo **Q-Learning**.
+
+O projeto também conta com um assistente virtual integrado ao jogo, capaz de responder dúvidas sobre seu funcionamento e sobre os conceitos de Inteligência Artificial utilizados.
 
 ## Origem do projeto
 
@@ -41,10 +43,11 @@ O projeto possui:
 - Detecção de colisão com o próprio corpo;
 - Tela de Game Over;
 - Controle manual através do teclado;
-- Modo de teste da Inteligência Artificial;
-- Treinamento automático da IA;
+- Treinamento visual da Inteligência Artificial;
 - Treinamento acelerado;
-- Registro de estatísticas do aprendizado;
+- Treinamento automático;
+- Modo de teste da Inteligência Artificial;
+- Registro de estatísticas do treinamento e dos testes;
 - Assistente virtual integrado ao jogo;
 - Comunicação com o Dialogflow ES para processamento das mensagens.
 
@@ -94,7 +97,7 @@ Esses valores podem ser ajustados durante os experimentos para avaliar seu impac
 
 ### Parâmetros do Q-Learning
 
-O agente utiliza os seguintes parâmetros iniciais:
+O agente utiliza os seguintes parâmetros:
 
 | Parâmetro | Valor | Função |
 |---|---:|---|
@@ -106,15 +109,65 @@ O agente utiliza os seguintes parâmetros iniciais:
 
 O agente utiliza uma tabela Q para armazenar os valores aprendidos para cada estado e ação.
 
-## Modos de execução da IA
+## Modos de execução
 
-O projeto possui diferentes formas de executar e observar o agente:
+O projeto oferece diferentes formas de jogar e treinar a Inteligência Artificial:
 
-- **Teste da IA:** permite acompanhar a IA jogando normalmente.
-- **Treinamento automático:** permite que o agente continue jogando várias partidas sem retornar ao menu entre elas.
-- **Treinamento acelerado:** executa as partidas em velocidade maior, reduzindo a renderização para acelerar o processo de aprendizado.
+### 1. Jogar
 
-Durante o treinamento, são registradas informações como quantidade de episódios, pontuação, média das últimas 20 partidas, estados conhecidos, atualizações da tabela Q e valor atual de Epsilon.
+Permite controlar manualmente a cobra utilizando o teclado.
+
+### 2. Pontuações
+
+Exibe os resultados registrados das partidas.
+
+### 3. Treinamento visual
+
+Permite acompanhar a IA jogando enquanto aprende por tentativa e erro.
+
+Durante esse modo, é possível observar os movimentos da cobra e acompanhar as estatísticas do aprendizado.
+
+### 4. Treinamento acelerado
+
+Executa o treinamento em velocidade maior, reduzindo a renderização para acelerar o processo de aprendizado.
+
+Esse modo permite que a IA execute várias partidas em sequência sem a necessidade de acompanhar todos os movimentos na tela.
+
+### 5. Testar IA
+
+Permite avaliar o desempenho da IA utilizando os conhecimentos adquiridos durante o treinamento.
+
+Nesse modo, o agente consulta a tabela Q para escolher suas ações, sem realizar exploração aleatória e sem atualizar os valores aprendidos.
+
+A exploração fica desativada independentemente do valor atual de Epsilon.
+
+Ao finalizar uma partida, o sistema apresenta estatísticas específicas dos testes, permitindo acompanhar a pontuação e a média das últimas partidas.
+
+Também é possível:
+
+- Pressionar **R** para realizar um novo teste;
+- Pressionar **ESC** para retornar ao menu principal.
+
+### Estatísticas
+
+Durante o treinamento, são registradas informações como:
+
+- Quantidade de episódios;
+- Pontuação da partida;
+- Média das últimas 20 partidas;
+- Quantidade de estados conhecidos;
+- Total de atualizações da tabela Q;
+- Valor atual de Epsilon.
+
+Durante os testes, são registradas informações como:
+
+- Quantidade de partidas avaliadas;
+- Pontuação da partida;
+- Média das últimas 20 partidas;
+- Quantidade de estados conhecidos;
+- Valor de Epsilon armazenado.
+
+As estatísticas de treinamento e teste são mantidas separadamente.
 
 ## Assistente virtual
 
@@ -155,8 +208,10 @@ O funcionamento do agente segue este ciclo:
 3. O agente escolhe uma ação;
 4. A cobra executa o movimento;
 5. O jogo fornece uma recompensa;
-6. O agente atualiza sua tabela Q;
+6. Durante o treinamento, o agente atualiza sua tabela Q;
 7. O processo se repete até o encerramento da partida.
+
+No modo de teste, o agente utiliza os valores já armazenados na tabela Q, sem realizar novas atualizações.
 
 ## Diário de desenvolvimento
 
@@ -198,7 +253,7 @@ Comer comida gera uma recompensa positiva, enquanto morrer gera uma punição. M
 
 ### Etapa 5 — Modos de treinamento e estatísticas
 
-Foram implementados os modos de treinamento automático e acelerado.
+Foram implementados os modos de treinamento visual, automático e acelerado.
 
 Também foi criado um sistema de registro de estatísticas para acompanhar o desempenho do agente ao longo dos episódios.
 
@@ -212,15 +267,25 @@ Posteriormente, o assistente foi integrado ao menu principal do Pygame, com uma 
 
 Também foi implementada a execução assíncrona das consultas, permitindo que o jogo continue responsivo enquanto aguarda as respostas do Dialogflow.
 
+### Etapa 7 — Separação entre treinamento e avaliação
+
+Foi implementado um modo específico para testar a IA após o treinamento.
+
+Nesse modo, o agente utiliza a tabela Q existente sem realizar exploração aleatória ou atualizar os conhecimentos adquiridos.
+
+Também foram separadas as estatísticas de treinamento e avaliação, permitindo acompanhar os resultados de cada atividade independentemente.
+
+A tela de resultados foi adaptada para permitir iniciar uma nova avaliação ou retornar ao menu principal.
+
 ## Próximos passos
 
-- Implementar um modo de avaliação sem exploração, utilizando Epsilon igual a zero;
 - Comparar o desempenho da IA antes e depois do treinamento;
 - Analisar a evolução das pontuações;
 - Avaliar possíveis melhorias na representação do estado e no sistema de recompensas;
 - Documentar os resultados dos experimentos;
+- Avaliar formas de armazenar e recuperar a tabela Q entre execuções;
 - Expandir as intenções e as respostas do assistente virtual.
 
 ---
 
-**Status do projeto:** implementação inicial do Q-Learning concluída e assistente virtual integrado ao jogo. O projeto está na fase de treinamento, avaliação e aprimoramento do agente.
+**Status do projeto:** implementação inicial do Q-Learning concluída, modos de treinamento e avaliação implementados e assistente virtual integrado ao jogo. O projeto está na fase de experimentação, análise de desempenho e aprimoramento do agente.
